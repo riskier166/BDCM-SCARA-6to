@@ -1,46 +1,29 @@
-#include <definitions.h>
-
-static void IRAM_ATTR timerISR(void *arg); void setup();
+#include "definitions.h"
 
 extern "C" void app_main()
 {
-    setup();
+    esp_task_wdt_deinit();
+
+    prev = esp_timer_get_time();
+
     while (1)
     {
-        if (timer.interruptAvailable())
+        current = esp_timer_get_time();
+
+        if (current - prev >= dt_us)
         {
-            // Angular DC control
-            measurement = encoder.getAngle();
-            error = reference - measurement;
-            u = control.calc(error);
-            MOTOR_PWM.setSpeed(u); 
-            
-            // UART Communication
+            prev = current;
+
             message_length = uart.available();
             if (message_length)
             {
-                uart.read(buffer, message_length); // Echo back
-                sscanf(buffer, "%f,%f,%f,%f\n", &gains[0], &gains[1], &gains[2], &reference); // DC Angular position UART
-                control.setup(gains, dt_us / 1000000.0f);
-            } 
-            //printf("%.2f,%.2f,%.2f,%.2f\n",u, measurement, encoder.getSpeed(), encoder.getAngle());
+                uart.read(message, message_length);
+                message[message_length] = '\r';
+                sscanf(message, "%f,%d", &velocity, &dir_stepper);
+            }
+
+            int mensaje = sprintf(response, "%.2f,%d\n", velocity, dir_stepper);
+            uart2.write(response, mensaje);
         }
     }
-}
-
-static void IRAM_ATTR timerISR(void *arg)
-{
-    timer.setInterrupt();
-}
-
-void setup()
-{
-    esp_task_wdt_deinit();
-
-    // Motor DC1 setup
-    encoder.setup(EncIN, degrees_per_edge);
-    control.setup(gains, dt_us / 1000000.0f);
-    MOTOR_PWM.setup(PWM_PIN, PWMCH);
-
-    timer.setup(timerISR, "MainTimer");timer.startPeriodic(dt_us);
 }

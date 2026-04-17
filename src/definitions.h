@@ -1,36 +1,25 @@
 #ifndef __DEFINITIONS_H__
 #define __DEFINITIONS_H__
 
-#include <stdio.h>
-#include <SimpleADC.h>
-#include <SimpleTimer.h>
+#pragma once
+#include <esp_timer.h>
+#include <esp_task_wdt.h>
 #include <SimpleUART.h>
-#include <HBridge.h>
-#include <QuadratureEncoder.h>
-#include <esp_task_wdt.h> //Watch Dog 
-#include <PID.h>
 #include <SimpleGPIO.h>
 
-//PID DC1 help stuff
-PID control;
-float gains[3];float reference=0;
-float measurement;float error; float u;
+#define RX 17
+#define TX 16
 
-// // // Motor DC1 Stuff
-//HBridge Stuff
-uint8_t PWM_PIN[2] = {32, 33};uint8_t PWMCH[2] = {0, 1}; //PWM Channels
-HBridge MOTOR_PWM; //HBridge class instance
-//Quadrature Encoder Stuff
-QuadratureEncoder encoder;
-uint8_t EncIN[] = {18, 19}; const float degrees_per_edge = 0.36437;
+SimpleUART uart(115200);
+SimpleUART uart2(9600, UART_NUM_2, TX, RX);
+uint64_t current = 0, prev = 0, dt_us = 10000;
 
-// while Timer Stuff
-SimpleTimer timer;
-bool flag = false;
-uint64_t dt_us = 10000; // 10 ms = 10000 us
+uint8_t message_length, message_length2;
+float velocity;
+int dir_stepper;
 
-//UART Stuff
-SimpleUART uart(115200); //UART class
-char buffer[30];int message_length;
+char message[128];
+char response[128];
+int read_bytes;
 
 #endif // __DEFINITIONS_H__
